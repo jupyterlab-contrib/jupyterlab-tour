@@ -17,7 +17,7 @@ import {
 } from '@jupyterlab/codemirror';
 import { Signal } from '@lumino/signaling';
 import 'jest';
-import { CommandIDs } from '../constants';
+import { CommandIDs, NOTEBOOK_ID, WELCOME_ID } from '../constants';
 import plugin from '../index';
 import {
   INotebookTourManager,
@@ -96,9 +96,13 @@ function aTour(): ITour {
   };
 }
 
-function mockSettingRegistry(): ISettingRegistry {
+function mockSettingRegistry(autoLaunchDefaultTours = true): ISettingRegistry {
   const settings: ISettingRegistry.ISettings = {
-    composite: { tours: [aTour() as any as ReadonlyJSONObject] }
+    composite: {
+      autoLaunchDefaultTours,
+      tours: [aTour() as any as ReadonlyJSONObject]
+    },
+    get: (key: string) => ({ composite: (settings.composite as any)[key] })
   } as any;
   (settings as any)['changed'] = new Signal<any, any>(settings);
 
@@ -234,6 +238,60 @@ describe(defaultsPlugin.id, () => {
       const manager = corePlugin.activate(app as any) as ITourManager;
       defaultsPlugin.activate(app as any, manager);
       expect(manager.tours.size).toEqual(DEFAULT_TOURS_SIZE);
+    });
+  });
+
+  describe('settings', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    async function activateDefaults(settings?: ISettingRegistry): Promise<{
+      manager: ITourManager;
+      launch: jest.SpyInstance;
+    }> {
+      const app = mockApp();
+      const manager = corePlugin.activate(app as any) as ITourManager;
+      const launch = jest.spyOn(manager, 'launch').mockResolvedValue();
+      const nbTracker = mockNbTracker();
+      defaultsPlugin.activate(app as any, manager, settings, nbTracker);
+      await jest.advanceTimersByTimeAsync(0);
+      (nbTracker as any).widgetAdded.emit(void 0);
+      await jest.advanceTimersByTimeAsync(3000);
+      return { manager, launch };
+    }
+
+    it('should offer the default tours without a setting registry', async () => {
+      const { launch } = await activateDefaults();
+      expect(launch).toHaveBeenCalledWith([NOTEBOOK_ID], false);
+      expect(launch).toHaveBeenCalledWith([WELCOME_ID], false);
+    });
+
+    it('should offer the default tours if auto-launch is enabled', async () => {
+      const { launch } = await activateDefaults(mockSettingRegistry(true));
+      expect(launch).toHaveBeenCalledWith([NOTEBOOK_ID], false);
+      expect(launch).toHaveBeenCalledWith([WELCOME_ID], false);
+    });
+
+    it('should not offer the default tours if auto-launch is disabled', async () => {
+      const { manager, launch } = await activateDefaults(mockSettingRegistry(false));
+      expect(launch).not.toHaveBeenCalled();
+      expect(manager.tours.size).toEqual(DEFAULT_TOURS_SIZE);
+    });
+
+    it('should offer the default tours if the settings fail to load', async () => {
+      const settings = {
+        load: async (): Promise<any> => {
+          throw new Error('failed to load');
+        }
+      } as any;
+      const { launch } = await activateDefaults(settings);
+      expect(launch).toHaveBeenCalledWith([NOTEBOOK_ID], false);
+      expect(launch).toHaveBeenCalledWith([WELCOME_ID], false);
     });
   });
 });

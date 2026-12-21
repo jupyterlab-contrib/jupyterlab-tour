@@ -247,6 +247,22 @@ Create a [pageConfig.json] and put it in _the right place_, e.g.
 [pageConfig.json]:
   https://jupyterlab.readthedocs.io/en/stable/user/directories.html#labconfig-directories
 
+## Hiding the Notifications for the Default Tours
+
+By default, a notification proposes to start the _Welcome_ and _Notebook_ tours the
+first time they are available. To hide these notifications and still keep the tours in
+the _Help Menu_, set `autoLaunchDefaultTours` to `false` in the _Tours_ settings.
+
+To change the default for all users, use an [overrides.json] file:
+
+```json
+{
+  "jupyterlab-tour:user-tours": {
+    "autoLaunchDefaultTours": false
+  }
+}
+```
+
 ## Uninstall
 
 To remove the extension, execute:
