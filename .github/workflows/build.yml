@@ -7,15 +7,16 @@ on:
     branches: ['*']
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
-  MIN_PYTHON: &min-python '3.10'
+  MIN_PYTHON: &min-python '3.11'
+  MAX_PYTHON: &max-python '3.15'
   MIN_LAB: &min-lab '4.3.0'
   MIN_NB: &min-nb '7.3.0'
-  MAX_LAB: &max-lab '4.6'
-  MAX_NB: &max-nb '7.6'
+  MAX_LAB: &max-lab '4.7'
+  MAX_NB: &max-nb '7.7'
 
 jobs:
   build:
@@ -24,7 +25,7 @@ jobs:
     steps:
       - &step-checkout
         name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - &step-base-setup
         name: Base Setup
@@ -38,7 +39,7 @@ jobs:
 
       - &step-js-cache
         name: Set up JS cache
-        uses: &uses-cache actions/cache@v4
+        uses: &uses-cache actions/cache@v6
         with:
           path: node_modules
           key: ${{ runner.os }}-${{ hashFiles('yarn.lock') }}
@@ -51,26 +52,30 @@ jobs:
         run: pyproject-build .
 
       - name: Upload extension packages
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: &dist jpt-${{ github.run_number }}-dist
           path: dist/jupyterlab_tour*
           if-no-files-found: error
 
   smoke-test:
-    name: Smoke Test
+    name: Smoke Test (Python ${{ matrix.python-version }})
     needs: build
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: [*min-python, *max-python]
     steps:
       - name: Install Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
-          python-version: *min-python
+          python-version: ${{ matrix.python-version }}
           architecture: 'x64'
 
       - &step-download-dist
         name: Download extension package
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           name: *dist
 
@@ -148,7 +153,7 @@ jobs:
         run: *run-maybe-jlpm
 
       - name: Install browser
-        run: jlpm playwright install chromium
+        run: jlpm playwright install chromium --only-shell
         working-directory: ui-tests
 
       - name: Execute integration tests
@@ -160,7 +165,7 @@ jobs:
 
       - name: Upload Playwright Test report
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: |-
             jpt-${{ github.run_number }}-ui-tests-${{ matrix.client }}-${{ matrix.client-version }}
@@ -176,3 +181,5 @@ jobs:
       - *step-checkout
       - uses: jupyterlab/maintainer-tools/.github/actions/base-setup@v1
       - uses: jupyterlab/maintainer-tools/.github/actions/check-links@v1
+        with:
+          ignore_links: https://mybinder.org/*

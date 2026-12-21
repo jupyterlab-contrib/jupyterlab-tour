@@ -3,7 +3,7 @@
 This folder contains the integration tests of the extension.
 
 They are defined using [Playwright](https://playwright.dev/docs/intro) test runner and
-[Galata](https://github.com/jupyterlab/jupyterlab/tree/master/galata) helper.
+[Galata](https://github.com/jupyterlab/jupyterlab/tree/main/galata) helper.
 
 The Playwright configuration is defined in
 [playwright.config.js](./playwright.config.js).
@@ -13,7 +13,7 @@ The JupyterLab server configuration to use for the integration test is defined i
 
 The default configuration will produce video for failing tests and an HTML report.
 
-> There is a new experimental UI mode that you may fall in love with; see
+> There is a UI mode that you may like; see
 > [that video](https://www.youtube.com/watch?v=jF0yA-JLQW0).
 
 ## Run the tests

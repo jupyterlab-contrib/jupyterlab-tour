@@ -5,13 +5,13 @@ import {
   InputDialog,
   ReactWidget
 } from '@jupyterlab/apputils';
-import type { MainMenu } from '@jupyterlab/mainmenu';
 import { IMainMenu } from '@jupyterlab/mainmenu';
 import type { NotebookPanel } from '@jupyterlab/notebook';
 import { INotebookTracker } from '@jupyterlab/notebook';
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import { ConfigSection } from '@jupyterlab/services';
 import { ITranslator, nullTranslator } from '@jupyterlab/translation';
+import type { RankedMenu } from '@jupyterlab/ui-components';
 
 import { Widget } from '@lumino/widgets';
 import React from 'react';
@@ -51,7 +51,7 @@ const corePlugin: JupyterFrontEndPlugin<ITourManager> = {
 function activate(
   app: JupyterFrontEnd,
   palette: ICommandPalette | null,
-  menu: MainMenu | null,
+  menu: IMainMenu | null,
   translator: ITranslator | null
 ): ITourManager {
   const CONFIG_SECTION_NAME = corePlugin.id.replace(/[^\w]/g, '');
@@ -75,7 +75,11 @@ function activate(
   });
 
   // Create tour manager
-  const manager = new TourManager({ helpMenu: menu?.helpMenu, tracker, translator });
+  const manager = new TourManager({
+    helpMenu: menu?.helpMenu as RankedMenu | undefined,
+    tracker,
+    translator
+  });
   void Promise.all([
     app.restored,
     // Use config instead of state to store independently of the workspace
@@ -162,7 +166,6 @@ const userPlugin: JupyterFrontEndPlugin<IUserTourManager> = {
   autoStart: true,
   activate: activateUser,
   requires: [ISettingRegistry, ITourManager],
-  optional: [ITranslator],
   provides: IUserTourManager
 };
 
