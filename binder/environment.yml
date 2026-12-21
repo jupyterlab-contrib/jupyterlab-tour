@@ -12,13 +12,14 @@ channels:
 
 dependencies:
   # oldest supported python
-  - python ==3.10.* #  binder needs a fairly weird pin, at present
+  - python ==3.11.* #  binder needs a fairly weird pin, at present
   # other language runtimes
   - nodejs 24.*
   # clients
-  - jupyterlab >=4.6,<4.7
-  - notebook >=7.6,<7.7
+  - jupyterlab >=4.7,<4.8
+  - notebook >=7.7,<7.8
   # labextension build dependencies
+  - jupyter-builder >=1.2.1,<2
   - hatch-jupyter-builder >=0.5
   - hatch-nodejs-version
   - hatchling >=1.5.0

@@ -5,3 +5,5 @@ node_modules/
 **/package.json
 !/package.json
 jupyterlab_tour
+eslint.config.mjs
+.venv
